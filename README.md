@@ -8,7 +8,7 @@ weather report, and watches for data drift and model drift. Every agent decision
 
 |                                         |                                                                                                       |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| **Live dashboard**                | `https://<your-app>.streamlit.app` ← *replace after deploying (docs/SETUP_GUIDE.md, step 7)*     |
+| **Live dashboard** | https://muhammadzohibaz.github.io/agentweather/ (Streamlit running in the browser via stlite; the first load can take about a minute) |
 | **Report**                        | [docs/REPORT.md](docs/REPORT.md) + measured results in [docs/REPORT_RESULTS.md](docs/REPORT_RESULTS.md) |
 | **Setup guide**                   | [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md)                                                             |
 | **How it works (learning guide)** | [docs/LEARNING_GUIDE.md](docs/LEARNING_GUIDE.md)                                                       |

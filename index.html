@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AgentWeather</title>
+    <meta name="description" content="24-hour AQI and weather forecasts for 8 South Asian cities" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.14.0/build/stlite.css" />
+    <style>
+      #boot { font: 16px/1.5 system-ui, sans-serif; max-width: 32rem; margin: 20vh auto 0; padding: 0 1rem; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <!-- The same Streamlit app as dashboard/app.py, running in the visitor's browser (stlite = Streamlit on
+         WebAssembly). GitHub Pages hosts it for free and the data comes from the public `store` branch. -->
+    <div id="boot">
+      <h1>🌦️ AgentWeather</h1>
+      <p>Starting the dashboard. The first visit downloads Python into your browser and can take up to a minute.</p>
+      <noscript>This dashboard needs JavaScript.</noscript>
+    </div>
+    <div id="root"></div>
+    <script type="module">
+      import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@1.14.0/build/stlite.js";
+      const paths = ["dashboard/app.py", "dashboard/data.py", "src/agentweather/__init__.py", "src/agentweather/config.py"];
+      const boot = document.getElementById("boot");
+      try {
+        const files = {};
+        await Promise.all(paths.map(async (p) => {
+          const r = await fetch(p, { cache: "no-cache" });
+          if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`);
+          files[p] = await r.text();
+        }));
+        mount({ entrypoint: "dashboard/app.py", files, requirements: ["pandas", "pyarrow", "plotly", "requests", "tzdata"],
+                streamlitConfig: { "client.toolbarMode": "viewer" } },
+              document.getElementById("root"));
+        boot.remove();
+      } catch (e) {
+        boot.querySelector("p").textContent = `The dashboard could not start (${e.message}). Please reload the page.`;
+      }
+    </script>
+  </body>
+</html>

@@ -144,7 +144,7 @@ with tabs[0]:
             long = ov.melt(id_vars="city", value_vars=["AQI now", "AQI 24h max"], var_name="when", value_name="AQI")
             fig = px.bar(long, x="city", y="AQI", color="when", barmode="group", title="AQI now vs next-24h peak",
                          color_discrete_map={"AQI now": OBSERVED, "AQI 24h max": FORECAST})
-            for y, label in ((100, "moderate"), (150, "unhealthy for sensitive"), (200, "unhealthy")):
+            for y, label in ((100, "unhealthy for sensitive above 100"), (150, "unhealthy above 150"), (200, "very unhealthy above 200")):
                 fig.add_hline(y=y, line_dash="dot", line_color="#999", annotation_text=label)
             chart(fig, 360)
     else:
@@ -158,7 +158,7 @@ with tabs[1]:
     cols = st.columns(6)
     for c, (k, (label, unit)) in zip(cols, METRICS.items()):
         peak = f"24h max {fc[k].max():.1f}{unit}" if not fc.empty and k in fc else ""
-        c.metric(label.split(" (")[0], f"{now_row[k]:.1f}{unit}", peak, delta_color="off")
+        c.metric(label.split(" (")[0], f"{now_row[k]:.1f}{unit}", peak, delta_color="off", delta_arrow="off")
     if fc.empty:
         st.info("No forecasts yet.")
     else:
@@ -358,7 +358,7 @@ with tabs[6]:
         st.caption(f"{len(full):,} hourly rows from {lt.min():%d %b %Y} to {lt.max():%d %b %Y}")
         k = st.selectbox("Metric", list(METRICS) + ["pm2_5", "pm10", "pressure", "dew_point", "cloud_cover"],
                          format_func=lambda x: METRICS.get(x, (x, ""))[0])
-        daily = full.set_index("local_time")[k].resample("D").agg(["mean", "min", "max"]).reset_index()
+        daily = full.set_index("local_time")[k].resample("D").agg(["mean", "min", "max"]).dropna().reset_index()
         fig = go.Figure()
         fig.add_scatter(x=daily.local_time, y=daily["max"], line=dict(width=0), showlegend=False, hoverinfo="skip")
         fig.add_scatter(x=daily.local_time, y=daily["min"], fill="tonexty", line=dict(width=0),

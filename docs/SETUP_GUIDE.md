@@ -79,20 +79,16 @@ cp .env.example .env     # paste your keys into .env (never commit it, .gitignor
 pytest -q                # 16 tests should pass
 ```
 
-## Step 7: Deploy the dashboard (10 min)
+## Step 7: The dashboard (already deployed)
 
-1. Go to **share.streamlit.io** → sign in with GitHub → **Create app** → *Deploy a public app from GitHub*.
-2. Repository `your-username/agentweather`, branch `main`, main file path **`dashboard/app.py`**.
-3. **Advanced settings** → Python version **3.11**. Secrets are optional (the app reads this repo's public
-   mirror by default); paste these only to enable the direct Hopsworks source:
-   ```toml
-   STORE_URL = "https://raw.githubusercontent.com/MuhammadZohibAZ/agentweather/store"
-   HOPSWORKS_API_KEY = "..."
-   HOPSWORKS_PROJECT = "..."
-   HOPSWORKS_HOST = "eu-west.cloud.hopsworks.ai"
-   ```
-4. *Deploy*. Copy the app URL (`https://....streamlit.app`) into the table at the top of `README.md`, commit and push.
-5. Open the URL in a private/incognito window to confirm it is **public**.
+Live at https://muhammadzohibaz.github.io/agentweather/. GitHub Pages serves `index.html`, which runs the same Streamlit app
+(`dashboard/app.py`) in the visitor's browser through [stlite](https://github.com/whitphx/stlite) (Streamlit on
+WebAssembly). It reads the public `store` branch, so it needs no server, no secrets and no second account, and it
+does not go to sleep. A push to `main` redeploys it. The first load can take about a minute.
+
+Trade-off: the browser version cannot query Hopsworks directly (that needs a secret key), so it always reads the
+mirror. To run it on a server instead, deploy `dashboard/app.py` on share.streamlit.io with Python 3.11; secrets
+are optional there and only enable the direct Hopsworks source.
 
 ## Step 8: Let it run, then finish the report (last week before Jan 11)
 
