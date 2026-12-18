@@ -326,7 +326,9 @@ with tabs[5]:
         st.dataframe(piv.style.format("{:.3f}").highlight_min(axis=1, color="#cce3fd") if metric_pick != "r2"
                      else piv.style.format("{:.3f}").highlight_max(axis=1, color="#cce3fd"), width="stretch")
         chosen = m[m.chosen][["target", "model", "rmse", "mae", "r2", "skill_vs_naive"]]
-        st.markdown("##### Model used in production for each metric")
+        st.markdown("##### Best model for each metric in this run"
+                    + (" (promoted to production)" if bool(info["promoted"])
+                       else " (not promoted: the current production model scored better)"))
         st.dataframe(chosen, hide_index=True, width="stretch")
         sk = m[m.target.isin(list(METRICS) + ["rain", "wind_u", "wind_v"]) & m.skill_vs_naive.notna()]
         fig = px.bar(sk, x="target", y="skill_vs_naive", color="model", barmode="group",
