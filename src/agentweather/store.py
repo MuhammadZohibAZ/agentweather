@@ -234,6 +234,26 @@ class HopsworksBackend:
         except Exception as exc:  # never let the check itself break a write
             print(f"[hopsworks] stuck-job check skipped for {fg.name}: {exc}")
 
+    def _add_missing_columns(self, fg, df: pd.DataFrame) -> None:
+        """The first insert fixes a feature group's schema. Columns that show up later (AQICN readings only
+        exist where a station is near and fresh) are appended, otherwise Hopsworks rejects the whole insert."""
+        known = {c.name.lower() for c in (getattr(fg, "columns", None) or [])}
+        new = [c for c in df.columns if c not in known] if known else []
+        if new:
+            from hsfs.feature import Feature
+
+            def hive_type(s: pd.Series) -> str:
+                if pd.api.types.is_bool_dtype(s):
+                    return "boolean"
+                if pd.api.types.is_integer_dtype(s):
+                    return "bigint"
+                if pd.api.types.is_float_dtype(s):
+                    return "double"
+                return "timestamp" if pd.api.types.is_datetime64_any_dtype(s) else "string"
+
+            fg.append_features([Feature(name=c, type=hive_type(df[c])) for c in new])
+            print(f"[hopsworks] added columns to {fg.name}: {new}")
+
     @staticmethod
     def _has_run(fg) -> bool:
         try:
@@ -247,6 +267,7 @@ class HopsworksBackend:
         several first inserts at once would exceed the free tier's 6-CPU job quota."""
         fg = self._fg(name, create=True)
         self._unstick(fg)
+        self._add_missing_columns(fg, df)
         first = not self._has_run(fg)
         opts = {"wait_for_job": wait or first, "start_offline_materialization": materialize or first}
         for attempt in range(3):
@@ -379,6 +400,9 @@ class Store:
         now = pd.Timestamp(utcnow())
         if not force and now - last < pd.Timedelta(hours=config.HOPSWORKS_SYNC_EVERY_H):
             return {"status": "not_due", "last_sync": str(last)}
+        attempt = pd.Timestamp(state.get("last_attempt", "1970-01-01"))
+        if not force and now - attempt < pd.Timedelta(hours=config.HOPSWORKS_RETRY_AFTER_H):
+            return {"status": "retry_later", "last_attempt": str(attempt)}  # a failing table must not burn quota hourly
         result, uploaded = {}, []
         pending = set(state.get("pending", []))
         for name, t in TABLES.items():

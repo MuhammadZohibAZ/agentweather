@@ -26,3 +26,12 @@ def test_no_weather_at_all_refuses_to_write():
 def test_backfill_reports_failed_city(monkeypatch):
     monkeypatch.setattr(fp, "_backfill_city", lambda *a: (_ for _ in ()).throw(RuntimeError("down")))
     assert fp.backfill(pd.Timestamp("2025-06-01").date(), cities=["Delhi"])["failed"] == ["Delhi"]
+
+
+def test_failed_sync_is_not_retried_every_hour():
+    from agentweather.store import utcnow
+
+    s = get_store()
+    s.hops = object()                                   # any use of it would raise
+    s.mirror.save_sync_state({"last_sync": "2026-01-01", "last_attempt": str(utcnow())})
+    assert s.sync_to_hopsworks()["status"] == "retry_later"

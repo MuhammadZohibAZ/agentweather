@@ -73,6 +73,7 @@ HOPSWORKS_HOST = _env("HOPSWORKS_HOST", "eu-west.cloud.hopsworks.ai")
 # Each insert starts a ~2 min materialization job (measured 2026-11-30), so sync every 6 hours.
 HOPSWORKS_MAX_PARALLEL_JOBS = int(_env("HOPSWORKS_MAX_PARALLEL_JOBS", "2"))  # free tier: 6 CPUs for all jobs
 HOPSWORKS_SYNC_EVERY_H = int(_env("HOPSWORKS_SYNC_EVERY_H", "6"))
+HOPSWORKS_RETRY_AFTER_H = 2  # wait this long after a partly failed sync
 TEAM_WEBHOOK_URL = _env("TEAM_WEBHOOK_URL")
 
 # ----------------------------------------------------------------------------- paths

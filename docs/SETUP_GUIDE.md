@@ -65,7 +65,7 @@ If it is red, open the failed step and read the last 30 lines. See "Troubleshoot
 ## Step 5: Start the hourly agents
 
 Actions → **hourly-pipeline** → **Run workflow** once by hand to check it works (about 4 min).
-After that it runs by itself every hour at :07 for all cities, and training runs every day at 05:40 Karachi time
+After that it runs by itself every hour at :23 for all cities, and training runs every day at 05:40 Karachi time
 (one model bundle per city, ~3-5 min each).
 
 Check after the first run: Actions run log ends with a line like

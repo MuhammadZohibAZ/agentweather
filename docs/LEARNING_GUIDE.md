@@ -167,7 +167,7 @@ is validated, and an invalid answer counts as a failure.
 
 ## 6. Automation and storage  (`.github/workflows/`, `store.py`)
 
-- `hourly.yml`: every hour at :07 → feature pipeline + agents → (if drift) calls `train.yml`.
+- `hourly.yml`: every hour at :23 → feature pipeline + agents → (if drift) calls `train.yml`.
 - `train.yml`: daily at 00:40 UTC, on demand, or called on drift.
 - `bootstrap.yml`: run once: backfill + first model.
 - `tests.yml`: runs pytest on every push.
