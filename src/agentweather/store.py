@@ -265,6 +265,7 @@ class HopsworksBackend:
         """materialize=False only uploads the rows; materialize() then runs the jobs in small batches.
         Hopsworks always materializes a feature group's FIRST insert, so that one is made blocking:
         several first inserts at once would exceed the free tier's 6-CPU job quota."""
+        df = _normalise(df)  # files of different cities can differ in columns: concat leaves NaN in text columns
         fg = self._fg(name, create=True)
         self._unstick(fg)
         self._add_missing_columns(fg, df)
@@ -300,7 +301,11 @@ class HopsworksBackend:
                 return f"failed: {exc}"[:300]
 
         with ThreadPoolExecutor(max_workers=max(1, parallel)) as pool:
-            return dict(zip(names, pool.map(run, names)))
+            result = dict(zip(names, pool.map(run, names)))
+        for name in [n for n, status in result.items() if status != "ok"]:  # temporary HUDI errors: one more try, alone
+            print(f"[hopsworks] {name} job {result[name]}; running it once more")
+            result[name] = run(name)
+        return result
 
     def read(self, name: str, start=None, end=None, city=None) -> pd.DataFrame:
         """Filters are pushed down to the Feature Query Service: only the needed rows travel."""
@@ -429,6 +434,9 @@ class Store:
         state["last_attempt"], state["last_result"] = str(now), result
         self.mirror.save_sync_state(state)
         print(f"[store] Hopsworks sync: {result}")
+        failed = [n for n, v in result.items() if v == "failed"]
+        if failed:
+            print(f"::warning title=Hopsworks sync incomplete::{', '.join(failed)} (mirror has the data; retried later)")
         return {"status": "done", "tables": result}
 
     # ---------------------------------------------------------------- model registry

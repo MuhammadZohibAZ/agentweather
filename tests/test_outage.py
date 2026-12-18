@@ -35,3 +35,49 @@ def test_failed_sync_is_not_retried_every_hour():
     s.hops = object()                                   # any use of it would raise
     s.mirror.save_sync_state({"last_sync": "2026-01-01", "last_attempt": str(utcnow())})
     assert s.sync_to_hopsworks()["status"] == "retry_later"
+
+
+def test_hopsworks_write_cleans_mixed_columns_from_the_mirror():
+    """Delhi has an AQICN station column, Karachi has not: reading both leaves NaN in a text column."""
+    from agentweather.store import HopsworksBackend
+
+    store = get_store()
+    ts = pd.Timestamp("2026-12-18")
+    for city, extra in (("Karachi", {}), ("Delhi", {"aqicn_station": "Delhi US Embassy"})):
+        store.write("raw_current", pd.DataFrame({"city": [city], "ts": [1], "timestamp": [ts], "ow_humidity": [50.0],
+                                                 **{k: [v] for k, v in extra.items()}}))
+    df = store.mirror.read("raw_current")
+    assert df["aqicn_station"].isna().any()                  # this is what the sync really passes on
+    sent = []
+
+    class FG:
+        name, columns, materialization_job = "raw_current", [], None
+
+        def insert(self, d, write_options):
+            sent.append(d)
+
+    hw = HopsworksBackend.__new__(HopsworksBackend)
+    hw._fgs = {"raw_current": FG()}
+    hw.write("raw_current", df)
+    assert sent[0]["aqicn_station"].map(type).eq(str).all()
+
+
+def test_failed_materialization_job_is_run_once_more():
+    from agentweather.store import HopsworksBackend
+
+    class Job:
+        config, runs = {}, 0
+
+        def get_executions(self):
+            return []
+
+        def run(self, args, await_termination):
+            self.runs += 1
+            return type("Ex", (), {"success": self.runs > 1, "final_status": "FAILED"})()
+
+    class FG:
+        name, materialization_job = "alerts", Job()
+
+    hw = HopsworksBackend.__new__(HopsworksBackend)
+    hw._fgs = {"alerts": FG()}
+    assert hw.materialize(["alerts"]) == {"alerts": "ok"} and FG.materialization_job.runs == 2
