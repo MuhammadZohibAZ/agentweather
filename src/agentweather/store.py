@@ -161,7 +161,7 @@ class LocalStore:
             shutil.rmtree(target)
         shutil.copytree(local_dir, target)
         (target / "registry.json").write_text(json.dumps(meta, default=str))
-        versions = sorted(self.root.glob(f"models/{config.MODEL_NAME}_v*"), key=lambda p: p.stat().st_mtime)
+        versions = sorted(self.root.glob(f"models/{config.MODEL_NAME}_v*"), key=lambda p: int(p.name.rsplit("_v", 1)[1]))  # not mtime: a restored mirror has equal mtimes
         for old in versions[:-self.KEEP_MODELS]:
             shutil.rmtree(old)
 

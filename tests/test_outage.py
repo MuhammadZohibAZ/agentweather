@@ -81,3 +81,13 @@ def test_failed_materialization_job_is_run_once_more():
     hw = HopsworksBackend.__new__(HopsworksBackend)
     hw._fgs = {"alerts": FG()}
     assert hw.materialize(["alerts"]) == {"alerts": "ok"} and FG.materialization_job.runs == 2
+
+
+def test_cleanup_keeps_the_newest_model_versions(tmp_path):
+    src = tmp_path / "m"
+    src.mkdir()
+    (src / "x").write_text("1")
+    mirror = get_store().mirror
+    for v in (9, 10, 11):
+        mirror.save_model(src, {"version": str(v), "promoted_at": v})
+    assert sorted(p.name.rsplit("_v", 1)[1] for p in (mirror.root / "models").iterdir()) == ["10", "11"]
