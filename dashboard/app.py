@@ -144,7 +144,7 @@ with tabs[0]:
             long = ov.melt(id_vars="city", value_vars=["AQI now", "AQI 24h max"], var_name="when", value_name="AQI")
             fig = px.bar(long, x="city", y="AQI", color="when", barmode="group", title="AQI now vs next-24h peak",
                          color_discrete_map={"AQI now": OBSERVED, "AQI 24h max": FORECAST})
-            for y, label in ((100, "unhealthy for sensitive above 100"), (150, "unhealthy above 150"), (200, "very unhealthy above 200")):
+            for y, label in ((100, "sensitive 100+"), (150, "unhealthy 150+"), (200, "very unh. 200+")):
                 fig.add_hline(y=y, line_dash="dot", line_color="#999", annotation_text=label)
             chart(fig, 360)
     else:
