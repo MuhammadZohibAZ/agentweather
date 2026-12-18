@@ -44,7 +44,7 @@ def main(cities: list[str] | None = None) -> dict:
                 retrain.append(city)
         except Exception as exc:  # one city must never stop the others
             failed.append(city)
-            print(f"[run] {city} FAILED: {exc}")
+            print(f"::error title=Hourly run failed::{city}: {exc}")
     sync = get_store().sync_to_hopsworks()        # batched, all cities, never fatal
     out = os.getenv("GITHUB_OUTPUT")
     if out:

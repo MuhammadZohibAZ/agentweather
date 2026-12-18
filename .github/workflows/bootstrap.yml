@@ -8,6 +8,9 @@ on:
       start:
         description: "backfill start date (YYYY-MM-DD)"
         default: "2024-01-01"
+      cities:
+        description: "comma-separated cities (empty = all)"
+        default: ""
 
 permissions:
   contents: write
@@ -35,10 +38,12 @@ jobs:
       - run: pip install -r requirements.txt && pip install -e . --no-deps
       - run: bash scripts/store_branch.sh pull
       - name: Historical backfill
-        run: python -m agentweather.feature_pipeline --backfill --start "${{ inputs.start }}"
+        run: python -m agentweather.feature_pipeline --backfill --start "${{ inputs.start }}" --cities "${{ inputs.cities }}"
       - name: First training run
-        run: python -m agentweather.training_pipeline --reason bootstrap
+        if: ${{ !cancelled() }}     # a city that failed to backfill must not stop the others
+        run: python -m agentweather.training_pipeline --reason bootstrap --cities "${{ inputs.cities }}"
       - name: Save data mirror
         if: always()
         run: bash scripts/store_branch.sh push
-      - run: cat artifacts/last_training.md >> "$GITHUB_STEP_SUMMARY" || true
+      - if: always()
+        run: cat artifacts/last_training.md >> "$GITHUB_STEP_SUMMARY" || true

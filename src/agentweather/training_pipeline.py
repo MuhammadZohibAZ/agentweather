@@ -194,7 +194,7 @@ def train_all(reason: str = "manual", cities: list[str] | None = None) -> list[d
         try:
             summary, met_rows, expl_rows = train(reason)
         except Exception as exc:  # one city failing must not block the others
-            print(f"[train] {city} FAILED: {exc}")
+            print(f"::error title=Training failed::{city}: {exc}")
             summaries.append({"city": city, "error": str(exc), "markdown": f"## {city}\n\nFAILED: {exc}\n"})
             continue
         summaries.append(summary)
@@ -221,6 +221,9 @@ def main():
     cities = [c.strip() for c in a.cities.split(",") if c.strip()] or None
     res = train_all(a.reason, cities)
     print(json.dumps([{k: v for k, v in s.items() if k != "markdown"} for s in res], indent=2, default=str))
+    failed = [s["city"] for s in res if "error" in s]
+    if failed:  # other cities are saved; a red run makes the problem visible
+        raise SystemExit(f"training failed for: {', '.join(failed)}")
 
 
 if __name__ == "__main__":

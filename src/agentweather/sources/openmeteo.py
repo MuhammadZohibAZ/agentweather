@@ -62,10 +62,11 @@ def fetch_history(start: date, end: date) -> pd.DataFrame:
     """Weather + air quality for [start, end] (inclusive dates, UTC)."""
     base = {"latitude": config.LAT, "longitude": config.LON, "timezone": "GMT"}
     weather, air = [], []
+    slow = {"timeout": 120, "retries": 5}  # 4-month history chunks regularly need more than 30 s
     for a, b in _chunks(start, end, 120):
         p = {**base, "start_date": a.isoformat(), "end_date": b.isoformat()}
-        weather.append(_to_frame(get_json(HIST_URL, {**p, "hourly": ",".join(WEATHER_VARS)}), WEATHER_VARS))
-        air.append(_to_frame(get_json(AIR_URL, {**p, "hourly": ",".join(AIR_VARS)}), AIR_VARS))
+        weather.append(_to_frame(get_json(HIST_URL, {**p, "hourly": ",".join(WEATHER_VARS)}, **slow), WEATHER_VARS))
+        air.append(_to_frame(get_json(AIR_URL, {**p, "hourly": ",".join(AIR_VARS)}, **slow), AIR_VARS))
     w = pd.concat(weather) if weather else pd.DataFrame()
     q = pd.concat(air) if air else pd.DataFrame()
     return w.join(q, how="outer")
