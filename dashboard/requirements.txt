@@ -1,0 +1,9 @@
+# Dashboard only (Streamlit Community Cloud reads this file because it sits next to app.py)
+streamlit==1.67.0
+pandas==2.3.3
+numpy==1.26.4
+plotly==7.2.0
+pyarrow==25.0.1
+requests==2.34.2
+hopsworks[python]==5.2.3
+furl==2.1.4             # pinned: an old furl without wheels breaks the Linux install

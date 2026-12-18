@@ -1,0 +1,56 @@
+name: hourly-pipeline
+
+on:
+  schedule:
+    - cron: "7 * * * *"        # every hour at :07 (avoids the busy top of the hour)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write              # push the data mirror to the `store` branch
+
+jobs:
+  hourly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:               # never two writers on the store at once
+      group: agentweather-store
+      cancel-in-progress: false
+    outputs:
+      retrain: ${{ steps.run.outputs.retrain }}
+      retrain_cities: ${{ steps.run.outputs.retrain_cities }}
+    env:
+      CITIES: ${{ secrets.CITIES }}                  # optional: limit the city list
+      OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
+      AQICN_API_TOKEN: ${{ secrets.AQICN_API_TOKEN }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GROQ_MODEL: ${{ secrets.GROQ_MODEL }}                    # optional override
+      GROQ_FALLBACK_MODEL: ${{ secrets.GROQ_FALLBACK_MODEL }}  # optional override
+      GROQ_SECOND_FALLBACK_MODEL: ${{ secrets.GROQ_SECOND_FALLBACK_MODEL }}  # optional override
+      HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+      HOPSWORKS_PROJECT: ${{ secrets.HOPSWORKS_PROJECT }}
+      HOPSWORKS_HOST: ${{ secrets.HOPSWORKS_HOST }}
+      TEAM_WEBHOOK_URL: ${{ secrets.TEAM_WEBHOOK_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt && pip install -e . --no-deps
+      - name: Restore data mirror
+        run: bash scripts/store_branch.sh pull
+      - name: Feature pipeline + LangGraph agents (all cities)
+        id: run
+        run: python -m agentweather.run_hourly
+      - name: Save data mirror
+        if: always()
+        run: bash scripts/store_branch.sh push
+
+  retrain:                     # Drift Agent asked for an extra training run
+    needs: hourly
+    if: needs.hourly.outputs.retrain == 'true'
+    uses: ./.github/workflows/train.yml
+    with:
+      reason: drift
+      cities: ${{ needs.hourly.outputs.retrain_cities }}   # only the drifting cities
+    secrets: inherit

@@ -1,0 +1,44 @@
+name: bootstrap-backfill-and-train
+# Run ONCE by hand (Actions tab -> bootstrap -> Run workflow) after adding the secrets.
+# Builds the historical dataset, writes it to Hopsworks + the mirror, and trains the first model.
+
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "backfill start date (YYYY-MM-DD)"
+        default: "2024-01-01"
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    concurrency:
+      group: agentweather-store
+      cancel-in-progress: false
+    env:
+      CITIES: ${{ secrets.CITIES }}
+      OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
+      AQICN_API_TOKEN: ${{ secrets.AQICN_API_TOKEN }}
+      HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+      HOPSWORKS_PROJECT: ${{ secrets.HOPSWORKS_PROJECT }}
+      HOPSWORKS_HOST: ${{ secrets.HOPSWORKS_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt && pip install -e . --no-deps
+      - run: bash scripts/store_branch.sh pull
+      - name: Historical backfill
+        run: python -m agentweather.feature_pipeline --backfill --start "${{ inputs.start }}"
+      - name: First training run
+        run: python -m agentweather.training_pipeline --reason bootstrap
+      - name: Save data mirror
+        if: always()
+        run: bash scripts/store_branch.sh push
+      - run: cat artifacts/last_training.md >> "$GITHUB_STEP_SUMMARY" || true

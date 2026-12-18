@@ -1,0 +1,63 @@
+name: training-pipeline
+
+on:
+  schedule:
+    - cron: "40 0 * * *"       # daily 00:40 UTC (05:40 Karachi), before the 06:00 report
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "why (manual / drift / scheduled)"
+        default: manual
+      cities:
+        description: "comma-separated cities (empty = all)"
+        default: ""
+  workflow_call:               # called by hourly.yml when the Drift Agent requests a retrain
+    inputs:
+      reason:
+        type: string
+        default: drift
+      cities:
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    concurrency:
+      group: agentweather-store
+      cancel-in-progress: false
+    env:
+      CITIES: ${{ secrets.CITIES }}
+      HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+      HOPSWORKS_PROJECT: ${{ secrets.HOPSWORKS_PROJECT }}
+      HOPSWORKS_HOST: ${{ secrets.HOPSWORKS_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt && pip install -e . --no-deps
+      - name: Restore data mirror
+        run: bash scripts/store_branch.sh pull
+      - name: Train, evaluate, champion/challenger, register
+        run: python -m agentweather.training_pipeline --reason "${{ inputs.reason || 'scheduled' }}" --cities "${{ inputs.cities }}"
+      - name: Save data mirror
+        if: always()
+        run: bash scripts/store_branch.sh push
+      - name: Training summary
+        if: always()
+        run: cat artifacts/last_training.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: training-${{ github.run_id }}
+          path: |
+            artifacts/last_training.*
+            artifacts/*/shap_*.png
+            artifacts/*/validation_metrics.csv
+          retention-days: 14
