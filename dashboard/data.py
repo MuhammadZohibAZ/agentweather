@@ -20,6 +20,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 
+# public mirror of this repo: used when nothing else is configured, so a fresh deploy needs no secrets
+DEFAULT_STORE_URL = "https://raw.githubusercontent.com/MuhammadZohibAZ/agentweather/store"
+
+
 def setting(name: str, default: str = "") -> str:
     try:
         import streamlit as st
@@ -98,6 +102,8 @@ def open_reader(preferred: str = "auto"):
     local = ROOT / "data" / "store"
     if (local / "manifest.json").exists():
         candidates.append(("local", lambda: MirrorReader(str(local))))
+    if not url:
+        candidates.append(("public mirror", lambda: MirrorReader(DEFAULT_STORE_URL)))
     for label, make in candidates:
         try:
             return make(), notes

@@ -76,16 +76,17 @@ Check after the first run: Actions run log ends with a line like
 ```bash
 source .venv/bin/activate
 cp .env.example .env     # paste your keys into .env (never commit it, .gitignore already excludes it)
-pytest -q                # 12 tests should pass
+pytest -q                # 16 tests should pass
 ```
 
 ## Step 7: Deploy the dashboard (10 min)
 
 1. Go to **share.streamlit.io** → sign in with GitHub → **Create app** → *Deploy a public app from GitHub*.
 2. Repository `your-username/agentweather`, branch `main`, main file path **`dashboard/app.py`**.
-3. **Advanced settings** → Python version **3.11** → *Secrets*, paste:
+3. **Advanced settings** → Python version **3.11**. Secrets are optional (the app reads this repo's public
+   mirror by default); paste these only to enable the direct Hopsworks source:
    ```toml
-   STORE_URL = "https://raw.githubusercontent.com/<your-username>/agentweather/store"
+   STORE_URL = "https://raw.githubusercontent.com/MuhammadZohibAZ/agentweather/store"
    HOPSWORKS_API_KEY = "..."
    HOPSWORKS_PROJECT = "..."
    HOPSWORKS_HOST = "eu-west.cloud.hopsworks.ai"
