@@ -1,0 +1,18 @@
+{
+ "pending": [],
+ "last_attempt": "2026-12-19 08:08:57",
+ "last_result": {
+  "raw_observations": 1772,
+  "raw_current": 50,
+  "weather_features": 1772,
+  "weather_targets": 1772,
+  "forecast_ledger": 2520,
+  "alerts": 360,
+  "weather_reports": 10,
+  "agent_call_log": 76,
+  "drift_log": 894,
+  "agent_run_state": 66,
+  "registry_repaired": []
+ },
+ "last_sync": "2026-12-19 08:08:57"
+}
