@@ -50,6 +50,34 @@ def fetch_pollution_history(start: datetime, end: datetime) -> pd.DataFrame:
     return pd.concat(frames).sort_index() if frames else pd.DataFrame()
 
 
+def fetch_pollution_recent(end: datetime, days: int) -> pd.DataFrame:
+    """Live run: the last `days` days in one-day requests, newest first, keeping whatever arrives.
+
+    Since 2026-12-18 the history endpoint answers 502/504 for anything older than about 3 days, and one
+    long request then loses the fresh hours too. Older hours are already in the store.
+    """
+    if not available():
+        return pd.DataFrame()
+    frames, day = [], 24 * 3600
+    e = int(pd.Timestamp(end).timestamp())
+    for i in range(days):
+        try:
+            payload = get_json(f"{BASE}/air_pollution/history",
+                               {"lat": config.LAT, "lon": config.LON, "start": e - (i + 1) * day, "end": e - i * day,
+                                "appid": config.OPENWEATHER_API_KEY}, retries=2, timeout=15)
+        except RuntimeError as exc:
+            if not frames:
+                raise
+            print(f"[fetch] openweather pollution: kept the newest {i} of {days} days ({exc})")
+            break  # older days would fail too
+        frames.append(_pollution_frame(payload.get("list", [])))
+    frames = [f for f in frames if not f.empty]
+    if not frames:
+        return pd.DataFrame()
+    df = pd.concat(frames).sort_index()
+    return df[~df.index.duplicated(keep="last")]
+
+
 def fetch_current_weather() -> pd.DataFrame:
     """One row for the current hour. Used as fallback for Open-Meteo and stored raw for comparison."""
     if not available():

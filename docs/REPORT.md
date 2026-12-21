@@ -150,6 +150,7 @@ last retrain request, cached alert advice) is saved to `agent_run_state` next to
 | Hopsworks rejected `raw_current` (2026-12-18): its first insert had no AQICN columns, and mixed-city batches had NaN in a text column. The run was green; only the log showed it | Late columns are appended to the feature group, every batch is type-cleaned right before the insert, a failed sync waits 2 h before retrying, and an incomplete sync shows a warning on the run |
 | Two materialization jobs failed with an internal HUDI metadata error (2026-12-18) and succeeded unchanged when rerun | The sync runs a failed job once more, alone; jobs resume from the last committed offset, so no rows are lost or duplicated |
 | GitHub's cron started no run in the first hours of the new repo (2026-12-18) | Independent hourly check (a scheduled cloud task) starts the pipeline only if it has not run in the last 50 minutes |
+| OpenWeather's pollution history began answering 502/504 for hours older than about 3 days (from 2026-12-18 ~21:50 UTC). The 8-day request then failed in every run: AQI fell back to Open-Meteo for new hours, and runs took 15-18 min instead of 5-6. Runs stayed green because the fallback worked; found on 2026-12-21 | The live run asks for the last 3 days in one-day requests, newest first, and keeps whatever arrives; older hours are already in the store. Covered by tests |
 | TODO (you): add problems you hit while running it live (with dates) | |
 
 ## 7. Agent performance

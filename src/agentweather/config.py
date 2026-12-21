@@ -85,6 +85,7 @@ ARTIFACT_DIR = ROOT / "artifacts"
 # ----------------------------------------------------------------------------- data
 BACKFILL_START = _env("BACKFILL_START", "2024-01-01")
 HOURLY_WINDOW_DAYS = 8          # live run re-fetches this much history (self-heals missed runs)
+POLLUTION_WINDOW_DAYS = 3       # OpenWeather history fails for older hours since 2026-12-18; the store keeps them
 HORIZON_H = 24                  # forecast horizon in hours
 FFILL_LIMIT_H = 3               # imputation step 1: carry forward at most 3 hours
 SEASONAL_FILL_LIMIT_H = 48      # imputation step 2: copy same hour of previous day(s)

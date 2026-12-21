@@ -108,8 +108,8 @@ def hourly() -> dict:
     now = pd.Timestamp(utcnow()).floor("h")
     errors = []
     om, e1 = _safe("open-meteo recent", openmeteo.fetch_recent, config.HOURLY_WINDOW_DAYS)
-    ow, e2 = _safe("openweather pollution", openweather.fetch_pollution_history,
-                   (now - timedelta(days=config.HOURLY_WINDOW_DAYS)).to_pydatetime(), now.to_pydatetime())
+    ow, e2 = _safe("openweather pollution", openweather.fetch_pollution_recent,
+                   now.to_pydatetime(), config.POLLUTION_WINDOW_DAYS)
     ow_now, e3 = _safe("openweather current", openweather.fetch_current_weather)
     aq, e4 = _safe("aqicn current", aqicn.fetch_current)
     errors += [e for e in (e1, e2, e3, e4) if e]
