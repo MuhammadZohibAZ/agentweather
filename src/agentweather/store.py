@@ -406,7 +406,10 @@ class Store:
         if not force and now - last < pd.Timedelta(hours=config.HOPSWORKS_SYNC_EVERY_H):
             return {"status": "not_due", "last_sync": str(last)}
         attempt = pd.Timestamp(state.get("last_attempt", "1970-01-01"))
-        if not force and now - attempt < pd.Timedelta(hours=config.HOPSWORKS_RETRY_AFTER_H):
+        last_result = {k: v for k, v in state.get("last_result", {}).items() if k != "registry_repaired"}
+        all_failed = bool(last_result) and all(v == "failed" for v in last_result.values())
+        wait_h = config.HOPSWORKS_ALL_FAILED_RETRY_H if all_failed else config.HOPSWORKS_RETRY_AFTER_H
+        if not force and now - attempt < pd.Timedelta(hours=wait_h):
             return {"status": "retry_later", "last_attempt": str(attempt)}  # a failing table must not burn quota hourly
         result, uploaded = {}, []
         pending = set(state.get("pending", []))

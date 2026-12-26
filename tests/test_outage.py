@@ -37,6 +37,22 @@ def test_failed_sync_is_not_retried_every_hour():
     assert s.sync_to_hopsworks()["status"] == "retry_later"
 
 
+def test_fully_failed_sync_waits_a_day():
+    """Frozen project (free credits used up): every table fails, so wait 24 h, not 2 h."""
+    from agentweather.store import utcnow
+
+    s = get_store()
+    s.hops = object()
+    four_h_ago = str(pd.Timestamp(utcnow()) - pd.Timedelta(hours=4))
+    s.mirror.save_sync_state({"last_sync": "2026-01-01", "last_attempt": four_h_ago,
+                              "last_result": {"alerts": "failed", "drift_log": "failed", "registry_repaired": []}})
+    assert s.sync_to_hopsworks()["status"] == "retry_later"
+    s.mirror.save_sync_state({"last_sync": "2026-01-01", "last_attempt": four_h_ago,
+                              "last_result": {"alerts": 3, "drift_log": "failed"}})
+    s.hops = None                                      # partly failed -> due again after 2 h
+    assert s.sync_to_hopsworks()["status"] == "skipped"
+
+
 def test_hopsworks_write_cleans_mixed_columns_from_the_mirror():
     """Delhi has an AQICN station column, Karachi has not: reading both leaves NaN in a text column."""
     from agentweather.store import HopsworksBackend

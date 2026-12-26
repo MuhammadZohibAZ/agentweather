@@ -74,6 +74,7 @@ HOPSWORKS_HOST = _env("HOPSWORKS_HOST", "eu-west.cloud.hopsworks.ai")
 HOPSWORKS_MAX_PARALLEL_JOBS = int(_env("HOPSWORKS_MAX_PARALLEL_JOBS", "2"))  # free tier: 6 CPUs for all jobs
 HOPSWORKS_SYNC_EVERY_H = int(_env("HOPSWORKS_SYNC_EVERY_H", "6"))
 HOPSWORKS_RETRY_AFTER_H = 2  # wait this long after a partly failed sync
+HOPSWORKS_ALL_FAILED_RETRY_H = 24  # every table failed (e.g. project frozen when free credits ran out, 2026-12-23)
 TEAM_WEBHOOK_URL = _env("TEAM_WEBHOOK_URL")
 
 # ----------------------------------------------------------------------------- paths
